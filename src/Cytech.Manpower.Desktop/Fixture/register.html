@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"/>
+ <meta name="viewport" content="width=device-width,initial-scale=1"/>
+ <meta name="theme-color" content="#0b2438"/>
+ <meta name="description" content="Create your Cytech Manpower workforce account. Choose your requested role and join an approved team."/>
+ <title>Join Cytech Manpower · CYTECH Engineering</title>
+ <link rel="preconnect" href="https://fonts.googleapis.com"/>
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+ <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+ <link rel="stylesheet" href="/css/manpower.css"/>
+ <link rel="stylesheet" href="/css/manpower-refinement.css"/>
+ <link rel="stylesheet" href="/css/manpower-design.css"/>
+</head>
+<body class="mm-auth mm-auth-register">
+ <main class="mm-auth-layout">
+  <section class="mm-auth-story" aria-label="About Cytech Manpower">
+   <a href="/" class="mm-auth-brand"><img src="/assets/cytechlogo.jpg" alt="" width="44" height="44"/><span><strong>CYTECH</strong><small>ENGINEERING · MANPOWER</small></span></a>
+   <div class="mm-auth-story-main">
+    <span class="mm-auth-story-kicker"><span aria-hidden="true" class="mm-status-pulse"></span> ONE CONNECTED WORKSPACE</span>
+    <h2>Better teams.<br/><em>Better work.</em></h2>
+    <p>Connect to your company projects, receive daily assignments, and keep every field update in sync.</p>
+    <div class="mm-auth-feature-list" aria-label="Platform features">
+     <div><span aria-hidden="true">01</span><p><strong>Stay connected</strong><small>Team conversations and work notices</small></p></div>
+     <div><span aria-hidden="true">02</span><p><strong>Track your work</strong><small>Attendance, permits and site activity</small></p></div>
+     <div><span aria-hidden="true">03</span><p><strong>Work with confidence</strong><small>Verified group access and role permissions</small></p></div>
+    </div>
+   </div>
+   <div class="mm-auth-story-footer"><span>CYTECH MANPOWER MANAGEMENT</span><span>WORKFORCE PORTAL</span></div>
+  </section>
+  <section class="mm-auth-panel">
+   <div class="mm-auth-form-wrap">
+    <div class="mm-auth-mobile-brand"><img src="/assets/cytechlogo.jpg" width="40" height="40" alt=""/><b>CYTECH <span>ENGINEERING</span></b></div>
+    <div class="mm-auth-topline"><span class="mm-auth-step">NEW WORKFORCE ACCOUNT</span><a href="/manpower/login">Already registered? <strong>Sign in</strong></a></div>
+    <p class="mm-auth-overline">GET STARTED</p>
+    <h1>Create your account<span class="mm-title-dot">.</span></h1>
+    <p class="mm-auth-description">Enter your details, choose a role and request access to your team workspace.</p>
+    <form action="/manpower/register" method="post" class="mm-auth-form" data-mm-auth-form>
+     <input type="hidden" name="__RequestVerificationToken" value="fixture-only"/>
+     <div asp-validation-summary="All" class="mm-error" role="alert"></div>
+     <div class="mm-auth-grid">
+      <div class="mm-form-field">
+       <label for="mm-register-name">Full name <span class="mm-required" aria-hidden="true">*</span></label>
+       <div class="mm-input-shell"><input id="mm-register-name" name="name" type="text" autocomplete="name" minlength="2" maxlength="120" placeholder="Your full name" required/></div>
+      </div>
+      <div class="mm-form-field">
+       <label for="mm-register-username">Username or email <span class="mm-required" aria-hidden="true">*</span></label>
+       <div class="mm-input-shell"><input id="mm-register-username" name="username" type="text" autocomplete="username" minlength="3" maxlength="80" placeholder="Name or work email" autocapitalize="none" spellcheck="false" required/></div>
+      </div>
+     </div>
+     <fieldset class="mm-role-fieldset">
+      <legend>Choose your role <span class="mm-required" aria-hidden="true">*</span></legend>
+      <p class="mm-role-intro">Select the kind of work you do. Admin accounts are assigned separately.</p>
+      <div class="mm-role-grid">
+       <label class="mm-role-choice"><input type="radio" name="role" value="member" checked required/><span class="mm-role-glyph" aria-hidden="true">M</span><span class="mm-role-copy"><strong>Member</strong><small>Group chat &amp; notices</small></span><span class="mm-radio-check" aria-hidden="true"></span></label>
+       <label class="mm-role-choice"><input type="radio" name="role" value="supervisor"/><span class="mm-role-glyph" aria-hidden="true">S</span><span class="mm-role-copy"><strong>Supervisor</strong><small>Attendance &amp; notices</small></span><span class="mm-radio-check" aria-hidden="true"></span></label>
+       <label class="mm-role-choice"><input type="radio" name="role" value="engineer"/><span class="mm-role-glyph" aria-hidden="true">E</span><span class="mm-role-copy"><strong>Engineer</strong><small>Complaints &amp; approvals</small></span><span class="mm-radio-check" aria-hidden="true"></span></label>
+      </div>
+     </fieldset>
+     <div class="mm-form-field">
+      <label for="mm-register-password">Create password <span class="mm-required" aria-hidden="true">*</span></label>
+      <div class="mm-input-shell mm-password-shell"><input id="mm-register-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="Enter a secure password" aria-describedby="mm-password-help" required/><button type="button" class="mm-password-toggle" data-mm-password-toggle aria-controls="mm-register-password" aria-pressed="false" aria-label="Show password">Show</button></div>
+      <small id="mm-password-help" class="mm-field-support">Use at least 8 characters.</small>
+     </div>
+     <div class="mm-auth-note"><span aria-hidden="true">i</span><p><strong>Approval required.</strong> Your selected role is a request. A Manpower administrator will assign your group permissions after registration.</p></div>
+     <button class="mm-auth-submit" type="submit">Create account <span aria-hidden="true">→</span></button>
+    </form>
+    <div class="mm-auth-bottom"><span>Secure workforce access</span><a href="/">Visit Cytech Engineering <span aria-hidden="true">↗</span></a></div>
+   </div>
+  </section>
+ </main>
+ <script src="/js/manpower-auth.js" defer></script>
+</body>
+</html>
