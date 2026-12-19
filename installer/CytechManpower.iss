@@ -22,6 +22,11 @@ WizardStyle=modern
 DisableProgramGroupPage=yes
 CloseApplications=yes
 RestartApplications=no
+#ifdef ProductionSigning
+SignTool=cytech
+SignedUninstaller=yes
+SignedUninstallerDir=..\artifacts\signing
+#endif
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]

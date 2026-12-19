@@ -6,8 +6,8 @@ The prior independently implemented desktop prototype has been retired from the 
 
 ## Install (Windows 10/11 x64)
 
-1. Download the latest `CytechManpower-Setup-win-x64.exe` from [Releases](https://github.com/techninxa2026-design/CytechManpowerDesktopApp/releases), verify SHA-256, and run it. Or extract the portable ZIP and launch `CytechManpower.exe`.
-2. The desktop app opens the original Manpower portal in its own maximized window, with the actual logo and no browser address bar. The installer is per-user. The setup and app are not code-signed; verify the published checksum.
+1. Download a verified signed production `CytechManpower-Setup-win-x64.exe` when available; unsigned previews are explicitly labeled in [Releases](https://github.com/techninxa2026-design/CytechManpowerDesktopApp/releases), verify SHA-256, and run it. Or extract the portable ZIP and launch `CytechManpower.exe`.
+2. The desktop app opens the original Manpower portal in its own maximized window, with the actual logo and no browser address bar. The installer is per-user. Unsigned preview setup and app are not code-signed; verify the published checksum. Trusted production signing is documented in [production-signing.md](docs/production-signing.md).
 3. If the Microsoft WebView2 Runtime is absent, the app offers to launch the bundled Microsoft-signed online installer. Internet is required.
 4. Sign in exactly as you do on the web. Corporate site administrator sign-in is also supported through the portal link. Nothing is duplicated into a local database.
 
