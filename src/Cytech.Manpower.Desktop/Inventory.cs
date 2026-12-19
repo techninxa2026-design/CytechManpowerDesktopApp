@@ -16,7 +16,7 @@ public sealed partial class MainWindow
         var key = route + "|" + JsonSerializer.Serialize(fields);
         if (!pendingStock.TryGetValue(key, out var requestId)) pendingStock[key] = requestId = Guid.NewGuid();
         try { await api.PostAsync(route, payload(requestId)); pendingStock.Remove(key); }
-        catch (ApiException) { pendingStock.Remove(key); throw; }
+        catch (ApiException ex) when ((int)ex.Status < 500) { pendingStock.Remove(key); throw; }
         await Reload();
     }
     private static string Price(JsonElement x) => x.P("unitPrice").Exists() ? Json.Money(x.D("unitPrice")) : "Not set";
@@ -62,7 +62,8 @@ public sealed partial class MainWindow
         Card(Ui.Row(Act("Add item", () => ItemEditor(default), true), Act("Edit item", () => ItemEditor(table.RequireSelection())),
             Act("Receive stock", () => Receive(table.RequireSelection())), Act("Issue stock", () => Issue(table.RequireSelection())),
             Act("Movement history", () => ItemHistory(table.RequireSelection()))),
-            Ui.Row(Act("Save product photo", () =>
+            Ui.Row(Act("View product photo", () =>
+            { var item = table.RequireSelection(); return PreviewImage($"inventory/items/{item.S("id")}/photo", item.S("name")); }), Act("Save product photo", () =>
             {
                 var item = table.RequireSelection(); return SaveDownload($"inventory/items/{item.S("id")}/photo", item.S("name") + ".jpg");
             }), Act("Save supplier business card", () =>

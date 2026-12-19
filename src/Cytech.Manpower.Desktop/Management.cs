@@ -39,7 +39,7 @@ public sealed partial class MainWindow
                       ? "Password must be at least 8 characters." : null)) return;
         decimal? hourlyRate = rate.Text.Trim() == "" ? null : Ui.Number(rate.Text, "hourly rate");
         var body = new { name = Ui.Req(name.Text, "name"), username = Ui.Req(username.Text, "username"), requestedRole = role.Value(),
-            hourlyRate, password = Ui.Optional(password.Password), active = active.IsChecked == true };
+            hourlyRate, password = password.Password.Length == 0 ? null : password.Password, active = active.IsChecked == true };
         password.Clear();
         await Change(() => api.PostAsync(user.Exists() ? $"users/{user.S("id")}/manage" : "workers", body));
     }
@@ -147,7 +147,7 @@ public sealed partial class MainWindow
         var allowed = state.Data.A("attendance").Where(r => state.Role(state.Group(r.S("groupId")), r.S("teamId")) == "engineer").ToArray();
         var pending = allowed.Where(r => !r.B("isSuperseded") && r.S("authorId") != state.UserId && !r.P("approvals").P(state.UserId).Exists());
         var list = AttendanceTable(pending);
-        Card(Ui.Text("Pending review", 18, Ui.Ink, true), Ui.Row(Act("View report", () => ShowAttendance(list.RequireSelection())), Act("Save permit", () => SavePermit(list.RequireSelection())),
+        Card(Ui.Text("Pending review", 18, Ui.Ink, true), Ui.Row(Act("View report", () => ShowAttendance(list.RequireSelection())), Act("View permit", () => PreviewPermit(list.RequireSelection())), Act("Save permit", () => SavePermit(list.RequireSelection())),
             Act("Approve", () => ApproveReport(list.RequireSelection()), true)), list);
         var history = AttendanceTable(allowed.Where(r => r.P("approvals").P(state.UserId).Exists()));
         Card(Ui.Text("Approved history", 18, Ui.Ink, true), Ui.Row(Act("View report", () => ShowAttendance(history.RequireSelection())), Act("Save permit", () => SavePermit(history.RequireSelection()))), history);
@@ -163,10 +163,16 @@ public sealed partial class MainWindow
             (group.Value() == "" || r.S("groupId") == group.Value())).ToArray();
         row.Children.Add(Ui.Button("Apply filter", () => list.SetRows(Filter().Select(r => Row(r, r.S("date"), r.S("groupName"), state.TeamName(r.S("teamId")),
             r.P("permit").S("code"), r.B("isSuperseded") ? "Superseded" : "Current", r.P("approvals").ValueKind == JsonValueKind.Object ? r.P("approvals").EnumerateObject().Count().ToString() : "0")))));
-        Card(row, Ui.Row(Act("View details", () => ShowAttendance(list.RequireSelection())), Act("Save permit", () => SavePermit(list.RequireSelection())),
+        Card(row, Ui.Row(Act("View details", () => ShowAttendance(list.RequireSelection())), Act("View permit", () => PreviewPermit(list.RequireSelection())), Act("Save permit", () => SavePermit(list.RequireSelection())),
             Act("Print selected", () =>
             {
                 var r = list.RequireSelection(); Print("Attendance · " + r.S("date"), ["Worker", "Presence", "Hours", "Regular", "OT", "Rate"], AttendanceRows(r)); return Task.CompletedTask;
+            }),
+            Act("Print filtered daily records", () =>
+            {
+                if (allDates.IsChecked == true) throw new InvalidOperationException("Select a single date to print a daily report.");
+                var rows = Filter().Where(r => !r.B("isSuperseded")).SelectMany(r => AttendanceRows(r).Select(line => new[] { r.S("groupName"), state.TeamName(r.S("teamId")), r.P("permit").S("code"), line[0], line[1], line[2], line[3], line[4] }));
+                Print("Daily attendance " + date.Value(), ["Group", "Team", "PTW", "Worker", "Presence", "Hours", "Regular", "OT"], rows); return Task.CompletedTask;
             }),
             Act("Export loaded report summary", () =>
             {
@@ -222,7 +228,7 @@ public sealed partial class MainWindow
     {
         var dialogue = new PrintDialog(); if (dialogue.ShowDialog() != true) return;
         var document = new FlowDocument { FontFamily = new FontFamily("Segoe UI"), FontSize = 11,
-            PagePadding = new Thickness(35), PageWidth = dialogue.PrintableAreaWidth, PageHeight = dialogue.PrintableAreaHeight, ColumnWidth = double.PositiveInfinity };
+            PagePadding = new Thickness(35), PageWidth = dialogue.PrintableAreaWidth, PageHeight = dialogue.PrintableAreaHeight, ColumnWidth = Math.Max(100, dialogue.PrintableAreaWidth - 70) };
         document.Blocks.Add(new Paragraph(new Run("CYTECH ENGINEERING  /  MANPOWER")) { FontSize = 12, Foreground = Ui.Accent });
         document.Blocks.Add(new Paragraph(new Run(report)) { FontSize = 20, FontWeight = FontWeights.Bold });
         var table = new System.Windows.Documents.Table { CellSpacing = 0 };

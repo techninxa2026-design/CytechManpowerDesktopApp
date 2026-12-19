@@ -3,6 +3,8 @@ using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Cytech.Manpower.Core;
 using Microsoft.Win32;
 
@@ -38,6 +40,7 @@ public sealed partial class MainWindow
                 groupId = next; roomTab = "Chat"; await RenderPage();
             }, true));
         var actions = new WrapPanel();
+        if (group.P("imageUrl").Exists()) actions.Children.Add(Act("View group cover", () => PreviewImage($"groups/{groupId}/image", group.S("name"))));
         if (state.Admin)
         {
             actions.Children.Add(Act("Edit group", () => GroupEditor(group)));
@@ -259,7 +262,7 @@ public sealed partial class MainWindow
         Section("Attendance", "Server-verified Work Permit evidence and engineer approvals.");
         var list = AttendanceTable(state.Data.A("attendance").Where(InRoom));
         var actions = Ui.Row(Act("View attendance", () => ShowAttendance(list.RequireSelection())),
-            Act("Save permit", () => SavePermit(list.RequireSelection())));
+            Act("View permit", () => PreviewPermit(list.RequireSelection())), Act("Save permit", () => SavePermit(list.RequireSelection())));
         if (RoomPublisher) actions.Children.Insert(0, Act("Publish attendance", PublishAttendance, true));
         if (RoomRole == "engineer") actions.Children.Add(Act("Approve selected", () => ApproveReport(list.RequireSelection())));
         if (state.Admin && teamId != "") actions.Children.Add(Act("Delete attendance", () => DeleteRoomRecord("attendance", list.RequireSelection()), danger: true));
@@ -276,6 +279,8 @@ public sealed partial class MainWindow
         var scan = await api.MultipartAsync(HttpMethod.Post, "attendance/scan", fields, [new Upload("permit", file.Text)]);
         var code = scan.S("code");
         var confirm = new FormDialog(this, "Confirm attendance", "Step 2 of 2: visually check the printed five-digit PTW code, then enter every assigned worker’s hours.", "Publish official attendance", 720);
+        try { confirm.Field("Original permit preview", LoadImage(System.IO.File.ReadAllBytes(file.Text), 230)); }
+        catch { confirm.Info("This image format could not be previewed. Check the original file in your image viewer before confirming."); }
         var codeBox = confirm.TextField("Detected PTW code — compare with original image", code);
         confirm.Info(scan.S("instructions"));
         var roster = new List<(string id, CheckBox present, TextBox hours)>();
@@ -303,6 +308,27 @@ public sealed partial class MainWindow
             hours = r.present.IsChecked == true ? Ui.Number(r.hours.Text, "hours", 0, 24) : 0 }));
         if (!Confirm("Publish this official attendance? A previous report for the same team/date will be superseded and requires new approvals.")) return;
         await Change(() => api.MultipartAsync(HttpMethod.Post, "attendance/publish", fields, [new Upload("permit", file.Text)]));
+    }
+    private static Image LoadImage(byte[] bytes, double height)
+    {
+        using var stream = new System.IO.MemoryStream(bytes);
+        var bitmap = new BitmapImage();
+        bitmap.BeginInit(); bitmap.CacheOption = BitmapCacheOption.OnLoad;
+        bitmap.DecodePixelWidth = 1200; bitmap.StreamSource = stream; bitmap.EndInit(); bitmap.Freeze();
+        return new Image { Source = bitmap, MaxHeight = height, Stretch = Stretch.Uniform };
+    }
+    private Task PreviewPermit(JsonElement r) => PreviewImage($"attendance/{r.S("id")}/permit", "PTW " + r.P("permit").S("code"));
+    private async Task PreviewImage(string route, string title)
+    {
+        var file = await api.DownloadAsync(route);
+        if (!file.MediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("The server did not return an image.");
+        try
+        {
+            var f = new FormDialog(this, title, "Authenticated private image", "Close", 850);
+            f.Field("Preview", LoadImage(file.Bytes, 520)); f.Confirm();
+        }
+        catch (NotSupportedException) { throw new InvalidOperationException("Windows cannot preview this image format. Use Save to view it in an external image viewer."); }
     }
     private async Task SavePermit(JsonElement r) => await SaveDownload($"attendance/{r.S("id")}/permit", $"PTW-{r.P("permit").S("code")}.jpg");
     private async Task SaveDownload(string route, string fallback)

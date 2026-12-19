@@ -89,7 +89,8 @@ public sealed partial class MainWindow : Window
         var signIn = Act("Sign in", async () =>
         {
             var pw = password.Password; password.Clear();
-            await api.LoginAsync(Ui.Req(username.Text, "username"), Ui.Req(pw, "password"));
+            if (pw.Length == 0) throw new InvalidOperationException("Enter your password.");
+            await api.LoginAsync(Ui.Req(username.Text, "username"), pw);
             try { await RefreshData(); BuildShell(); await RenderPage(); }
             catch { api.ClearSession(); LoginScreen(); throw; }
         }, true);
