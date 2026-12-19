@@ -1,0 +1,63 @@
+name: Windows desktop CI
+on:
+  push:
+    branches: ['main', 'feat/**']
+  pull_request:
+    branches: ['main']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Build native WPF application
+        run: dotnet build src/Cytech.Manpower.Desktop/Cytech.Manpower.Desktop.csproj -c Release
+      - name: Run API contract and role boundary tests
+        run: dotnet run --project tests/Cytech.Manpower.ContractTests/Cytech.Manpower.ContractTests.csproj -c Release
+      - name: Publish self-contained Windows x64 application
+        run: dotnet publish src/Cytech.Manpower.Desktop/Cytech.Manpower.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/CytechManpower
+      - name: Exercise native screens for four roles using an isolated fake API
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath (Resolve-Path artifacts/CytechManpower/CytechManpower.exe) -ArgumentList '--smoke-ui' -PassThru
+          if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Desktop UI fixture did not complete within 60 seconds' }
+          if ($p.ExitCode -ne 0) { if (Test-Path desktop-smoke-error.txt) { Get-Content desktop-smoke-error.txt }; throw "Desktop smoke exited $($p.ExitCode)" }
+      - name: Prepare portable release
+        shell: pwsh
+        run: |
+          Copy-Item README.md artifacts/CytechManpower/README.md
+          Compress-Archive -Path artifacts/CytechManpower -DestinationPath artifacts/CytechManpower-win-x64.zip
+          (Get-FileHash artifacts/CytechManpower-win-x64.zip -Algorithm SHA256).Hash.ToLower() + '  CytechManpower-win-x64.zip' | Set-Content artifacts/CytechManpower-win-x64.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CytechManpower-win-x64
+          path: |
+            artifacts/CytechManpower-win-x64.zip
+            artifacts/CytechManpower-win-x64.zip.sha256
+          if-no-files-found: error
+  release:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: desktop
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CytechManpower-win-x64
+          path: release
+      - name: Publish verified stable portable package
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          tag="desktop-${COMMIT_SHA:0:12}"
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$COMMIT_SHA" --title "Cytech Manpower Desktop — ${COMMIT_SHA:0:7}" --notes "Self-contained Windows x64 portable build. Extract the ZIP and launch CytechManpower.exe. Unsigned package; verify SHA-256. Authentication requires an existing Cytech Manpower account."
+          gh release upload "$tag" release/CytechManpower-win-x64.zip release/CytechManpower-win-x64.zip.sha256 --clobber
