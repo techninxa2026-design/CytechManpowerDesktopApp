@@ -1,0 +1,90 @@
+name: Verify and publish signed Windows production release
+on:
+  workflow_dispatch:
+    inputs:
+      role_acceptance_confirmed:
+        description: Authorized staging acceptance of all role workflows completed
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: signed-production-release
+  cancel-in-progress: false
+jobs:
+  verify-and-publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    environment: production
+    timeout-minutes: 15
+    env:
+      GH_REPO: ${{ github.repository }}
+      EXPECTED_THUMBPRINT: ${{ vars.CYTECH_SIGNER_THUMBPRINT }}
+      SOURCE_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Download exact draft candidate and verify trusted signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ROLE_ACCEPTANCE: ${{ inputs.role_acceptance_confirmed }}
+        shell: pwsh
+        run: |
+          if ($env:ROLE_ACCEPTANCE -ne "true") { throw "Authorized staging role acceptance is required." }
+          if ($env:EXPECTED_THUMBPRINT -notmatch '^[a-fA-F0-9]{40}$') { throw 'Set the approved publisher certificate thumbprint on the production environment.' }
+          $tag = 'production-' + $env:SOURCE_SHA.Substring(0,12)
+          $draft = gh release view $tag --json isDraft,targetCommitish,assets | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$draft.isDraft -or $draft.targetCommitish -ne $env:SOURCE_SHA) { throw 'An exact-source draft release is required.' }
+          $expected = @('CytechManpower-Setup-win-x64.exe','CytechManpower-Setup-win-x64.exe.sha256','source.json')
+          if (@($draft.assets).Count -ne 3 -or @($draft.assets | Where-Object { $_.name -notin $expected }).Count -ne 0) { throw 'Unexpected draft asset set.' }
+          New-Item -ItemType Directory -Force candidate | Out-Null
+          gh release download $tag --dir candidate
+          if ($LASTEXITCODE -ne 0) { throw 'Candidate download failed.' }
+          $manifest = Get-Content candidate/source.json -Raw | ConvertFrom-Json
+          $actual = (Get-FileHash candidate/CytechManpower-Setup-win-x64.exe -Algorithm SHA256).Hash.ToLowerInvariant()
+          $sidecar = (Get-Content candidate/CytechManpower-Setup-win-x64.exe.sha256 -Raw).Trim()
+          if ($manifest.commit -ne $env:SOURCE_SHA -or $manifest.signerThumbprint -ne $env:EXPECTED_THUMBPRINT -or $manifest.sha256 -ne $actual -or $sidecar -ne "$actual  CytechManpower-Setup-win-x64.exe") { throw 'Candidate source, publisher or checksum mismatch.' }
+          & ./scripts/Assert-ReleaseSignature.ps1 -Path candidate/CytechManpower-Setup-win-x64.exe -Thumbprint $env:EXPECTED_THUMBPRINT
+          "RELEASE_TAG=$tag" >> $env:GITHUB_ENV
+      - name: Install signed setup and verify installed app and uninstaller
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'CytechSignedAcceptance'
+          $p = Start-Process (Resolve-Path candidate/CytechManpower-Setup-win-x64.exe) -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dir`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw 'Signed installation failed.' }
+          foreach ($name in @('CytechManpower.exe','CytechManpower.dll','Cytech.Manpower.Core.dll')) {
+            & ./scripts/Assert-ReleaseSignature.ps1 -Path (Join-Path $dir $name) -Thumbprint $env:EXPECTED_THUMBPRINT
+          }
+          $uninstall = Get-ChildItem -Path $dir -Filter 'unins*.exe' -File
+          if (@($uninstall).Count -ne 1) { throw 'Signed uninstaller missing.' }
+          & ./scripts/Assert-ReleaseSignature.ps1 -Path $uninstall.FullName -Thumbprint $env:EXPECTED_THUMBPRINT
+          foreach ($mode in @('--smoke-fixture','--smoke-live')) {
+            Remove-Item desktop-smoke-error.txt,desktop-smoke-result.txt -ErrorAction SilentlyContinue
+            $p = Start-Process (Join-Path $dir 'CytechManpower.exe') -ArgumentList $mode -PassThru
+            if (!$p.WaitForExit(120000)) { $p.Kill(); throw "Desktop test timed out: $mode" }
+            if ($p.ExitCode -ne 0) { if (Test-Path desktop-smoke-error.txt) { Get-Content desktop-smoke-error.txt }; throw "Desktop test failed: $mode" }
+            Get-Content desktop-smoke-result.txt
+          }
+          $p = Start-Process $uninstall.FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0 -or (Test-Path (Join-Path $dir 'CytechManpower.exe'))) { throw 'Uninstall failed.' }
+      - name: Publish only the exact verified signed draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          # Re-download and match every asset to the verified local copies before publishing.
+          New-Item -ItemType Directory -Force recheck | Out-Null
+          gh release download $env:RELEASE_TAG --dir recheck
+          if ($LASTEXITCODE -ne 0) { throw 'Draft recheck failed.' }
+          $original = Get-ChildItem candidate -File
+          $current = Get-ChildItem recheck -File
+          if (@($original).Count -ne @($current).Count) { throw 'Draft changed during validation.' }
+          foreach ($file in $original) {
+            if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash (Join-Path 'recheck' $file.Name)).Hash) { throw 'Draft changed during validation.' }
+          }
+          $draft = gh release view $env:RELEASE_TAG --json isDraft,targetCommitish | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or !$draft.isDraft -or $draft.targetCommitish -ne $env:SOURCE_SHA) { throw 'Draft changed during validation.' }
+          gh release edit $env:RELEASE_TAG --draft=false --prerelease=false --latest --title 'Cytech Manpower — signed production Windows installer' --notes 'Verified Authenticode publisher and timestamps; signed installation, installed application, uninstaller, fixture and live portal checks passed. Authorized role acceptance confirmed by release operator.'
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed.' }
