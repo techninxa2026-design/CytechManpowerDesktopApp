@@ -10,36 +10,91 @@ permissions:
 jobs:
   desktop:
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '10.0.x'
-      - name: Build native WPF application
+      - name: Verify authoritative branding asset
+        shell: pwsh
+        run: |
+          $expected = '42caddb0c745d887da776fcfd2a58d8c36f590963d7c652d960269552a4f87d0'
+          $actual = (Get-FileHash src/Cytech.Manpower.Desktop/Assets/cytechlogo.jpg -Algorithm SHA256).Hash.ToLower()
+          if ($actual -ne $expected) { throw 'Logo differs from the Cytech web source snapshot' }
+      - name: Build .NET Windows portal host
         run: dotnet build src/Cytech.Manpower.Desktop/Cytech.Manpower.Desktop.csproj -c Release
-      - name: Run API contract and role boundary tests
+      - name: Run portal navigation and security contract tests
         run: dotnet run --project tests/Cytech.Manpower.ContractTests/Cytech.Manpower.ContractTests.csproj -c Release
       - name: Publish self-contained Windows x64 application
         run: dotnet publish src/Cytech.Manpower.Desktop/Cytech.Manpower.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/CytechManpower
-      - name: Exercise native screens for four roles using an isolated fake API
+      - name: Package official Microsoft WebView2 Evergreen bootstrapper
         shell: pwsh
         run: |
-          $p = Start-Process -FilePath (Resolve-Path artifacts/CytechManpower/CytechManpower.exe) -ArgumentList '--smoke-ui' -PassThru
-          if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Desktop UI fixture did not complete within 60 seconds' }
-          if ($p.ExitCode -ne 0) { if (Test-Path desktop-smoke-error.txt) { Get-Content desktop-smoke-error.txt }; throw "Desktop smoke exited $($p.ExitCode)" }
-      - name: Prepare portable release
+          $bootstrapper = Join-Path (Resolve-Path artifacts/CytechManpower) 'MicrosoftEdgeWebview2Setup.exe'
+          Invoke-WebRequest 'https://go.microsoft.com/fwlink/p/?LinkId=2124703' -OutFile $bootstrapper
+          $signature = Get-AuthenticodeSignature $bootstrapper
+          if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') { throw 'Microsoft WebView2 bootstrapper signature is not valid' }
+      - name: Exercise actual web branding and Windows integration
+        shell: pwsh
+        run: |
+          Remove-Item desktop-smoke-error.txt,desktop-smoke-result.txt -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath (Resolve-Path artifacts/CytechManpower/CytechManpower.exe) -ArgumentList '--smoke-fixture' -PassThru
+          if (!$p.WaitForExit(120000)) { $p.Kill(); throw 'Desktop smoke timed out' }
+          if ($p.ExitCode -ne 0) { if (Test-Path desktop-smoke-error.txt) { Get-Content desktop-smoke-error.txt }; throw "Desktop fixture exited $($p.ExitCode)" }
+          Get-Content desktop-smoke-result.txt
+      - name: Build per-user Windows setup executable
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' }
+          }
+          if (!(Test-Path $iscc)) { throw 'Inno Setup compiler is unavailable' }
+          & $iscc installer/CytechManpower.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
+      - name: Install setup on clean runner directory and exercise installed app
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'CytechSetupTest'
+          $setup = Start-Process (Resolve-Path artifacts/CytechManpower-Setup-win-x64.exe) -ArgumentList "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR=`"$dir`"" -PassThru -Wait
+          if ($setup.ExitCode -ne 0) { throw "Setup failed with $($setup.ExitCode)" }
+          $installed = Join-Path $dir 'CytechManpower.exe'
+          if (!(Test-Path $installed)) { throw 'Installed executable missing' }
+          Remove-Item desktop-smoke-error.txt,desktop-smoke-result.txt -ErrorAction SilentlyContinue
+          $p = Start-Process $installed -ArgumentList '--smoke-fixture' -PassThru
+          if (!$p.WaitForExit(120000)) { $p.Kill(); throw 'Installed desktop smoke timed out' }
+          if ($p.ExitCode -ne 0) { if (Test-Path desktop-smoke-error.txt) { Get-Content desktop-smoke-error.txt }; throw "Installed app exited $($p.ExitCode)" }
+          Get-Content desktop-smoke-result.txt
+      - name: Read-only production login and registration probe
+        id: live
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Remove-Item desktop-smoke-error.txt,desktop-smoke-result.txt -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath (Resolve-Path artifacts/CytechManpower/CytechManpower.exe) -ArgumentList '--smoke-live' -PassThru
+          if (!$p.WaitForExit(100000)) { $p.Kill(); throw 'Live portal was unavailable or timed out; no production data was changed' }
+          if ($p.ExitCode -ne 0) { if (Test-Path desktop-smoke-error.txt) { Get-Content desktop-smoke-error.txt }; throw "Live unauthenticated probe exited $($p.ExitCode)" }
+          Get-Content desktop-smoke-result.txt
+      - name: Prepare verified delivery assets
         shell: pwsh
         run: |
           Copy-Item README.md artifacts/CytechManpower/README.md
           Compress-Archive -Path artifacts/CytechManpower -DestinationPath artifacts/CytechManpower-win-x64.zip
-          (Get-FileHash artifacts/CytechManpower-win-x64.zip -Algorithm SHA256).Hash.ToLower() + '  CytechManpower-win-x64.zip' | Set-Content artifacts/CytechManpower-win-x64.zip.sha256
+          @("CytechManpower-win-x64.zip","CytechManpower-Setup-win-x64.exe") | ForEach-Object {
+            (Get-FileHash "artifacts/$_" -Algorithm SHA256).Hash.ToLower() + "  $_" | Set-Content "artifacts/$_.sha256"
+          }
+          "Read-only live portal probe: ${{ steps.live.outcome }}. Authenticated production accounts not tested." | Set-Content artifacts/validation.txt
       - uses: actions/upload-artifact@v4
         with:
           name: CytechManpower-win-x64
           path: |
             artifacts/CytechManpower-win-x64.zip
             artifacts/CytechManpower-win-x64.zip.sha256
+            artifacts/CytechManpower-Setup-win-x64.exe
+            artifacts/CytechManpower-Setup-win-x64.exe.sha256
+            artifacts/validation.txt
           if-no-files-found: error
   release:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -52,12 +107,14 @@ jobs:
         with:
           name: CytechManpower-win-x64
           path: release
-      - name: Publish verified stable portable package
+      - name: Publish verified Windows installer and portable ZIP
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           COMMIT_SHA: ${{ github.sha }}
         run: |
           tag="desktop-${COMMIT_SHA:0:12}"
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$COMMIT_SHA" --title "Cytech Manpower Desktop — ${COMMIT_SHA:0:7}" --notes "Self-contained Windows x64 portable build. Extract the ZIP and launch CytechManpower.exe. Unsigned package; verify SHA-256. Authentication requires an existing Cytech Manpower account."
-          gh release upload "$tag" release/CytechManpower-win-x64.zip release/CytechManpower-win-x64.zip.sha256 --clobber
+          printf 'Cytech Manpower v1.1.0 — .NET Windows application hosting the original Cytech web portal.\n\n- Windows x64 setup or portable ZIP\n- Actual web design, branding, role permissions, forms, and server data\n- Signed Microsoft WebView2 Runtime bootstrapper bundled\n- Application installer itself is unsigned\n\n' > notes.txt
+          cat release/validation.txt >> notes.txt
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$COMMIT_SHA" --title "Cytech Manpower Desktop 1.1.0 — Web parity" --notes-file notes.txt
+          gh release upload "$tag" release/* --clobber

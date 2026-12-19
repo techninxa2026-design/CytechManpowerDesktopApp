@@ -1,9 +1,24 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <OutputType>WinExe</OutputType><TargetFramework>net10.0-windows</TargetFramework><UseWPF>true</UseWPF>
-    <EnableWindowsTargeting>true</EnableWindowsTargeting><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable>
-    <AssemblyName>CytechManpower</AssemblyName><RootNamespace>Cytech.Manpower.Desktop</RootNamespace>
-    <Version>1.0.0</Version><StartupObject>Cytech.Manpower.Desktop.Program</StartupObject>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>CytechManpower</AssemblyName>
+    <RootNamespace>Cytech.Manpower.Desktop</RootNamespace>
+    <Version>1.1.0</Version>
+    <Company>Cytech Engineering</Company>
+    <Product>Cytech Manpower</Product>
+    <StartupObject>Cytech.Manpower.Desktop.Program</StartupObject>
+    <ApplicationIcon>Assets/CytechManpower.ico</ApplicationIcon>
   </PropertyGroup>
-  <ItemGroup><ProjectReference Include="../Cytech.Manpower.Core/Cytech.Manpower.Core.csproj" /></ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Cytech.Manpower.Core/Cytech.Manpower.Core.csproj" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
+    <Resource Include="Assets/CytechManpower.ico" />
+    <Resource Include="Assets/cytechlogo.jpg" />
+    <EmbeddedResource Include="Fixture/**/*" />
+  </ItemGroup>
 </Project>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8"/>
+ <meta name="viewport" content="width=device-width,initial-scale=1"/>
+ <meta name="theme-color" content="#0b2438"/>
+ <title>Sign in · Cytech Manpower</title>
+ <link rel="preconnect" href="https://fonts.googleapis.com"/>
+ <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+ <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"/>
+ <link rel="stylesheet" href="/css/manpower.css"/>
+ <link rel="stylesheet" href="/css/manpower-refinement.css"/>
+ <link rel="stylesheet" href="/css/manpower-design.css"/>
+</head>
+<body class="mm-auth mm-auth-login">
+ <main class="mm-auth-layout">
+  <section class="mm-auth-story" aria-label="About Cytech Manpower">
+   <a href="/" class="mm-auth-brand"><img src="/assets/cytechlogo.jpg" alt="" width="44" height="44"/><span><strong>CYTECH</strong><small>ENGINEERING · MANPOWER</small></span></a>
+   <div class="mm-auth-story-main">
+    <span class="mm-auth-story-kicker"><span aria-hidden="true" class="mm-status-pulse"></span> WORKFORCE OPERATIONS</span>
+    <h2>People in sync.<br/><em>Work in motion.</em></h2>
+    <p>A unified place for project teams, verified attendance, site notices and engineer approvals.</p>
+    <div class="mm-auth-feature-list" aria-label="Platform features">
+     <div><span aria-hidden="true">01</span><p><strong>Team coordination</strong><small>Every workspace, one clear conversation</small></p></div>
+     <div><span aria-hidden="true">02</span><p><strong>Verified attendance</strong><small>Work Permits and reliable field records</small></p></div>
+     <div><span aria-hidden="true">03</span><p><strong>Role-based access</strong><small>The right tools for every team member</small></p></div>
+    </div>
+   </div>
+   <div class="mm-auth-story-footer"><span>CYTECH MANPOWER MANAGEMENT</span><span>WORKFORCE PORTAL</span></div>
+  </section>
+  <section class="mm-auth-panel">
+   <div class="mm-auth-form-wrap">
+    <div class="mm-auth-mobile-brand"><img src="/assets/cytechlogo.jpg" width="40" height="40" alt=""/><b>CYTECH <span>ENGINEERING</span></b></div>
+    <div class="mm-auth-topline"><span class="mm-auth-step">EXISTING TEAM MEMBER</span><a href="/manpower/register">New here? <strong>Create account</strong></a></div>
+    <p class="mm-auth-overline">WELCOME BACK</p>
+    <h1>Sign in to your workspace<span class="mm-title-dot">.</span></h1>
+    <p class="mm-auth-description">Use your Manpower account to access your assigned teams, records and notices.</p>
+    <form action="/manpower/login" method="post" class="mm-auth-form" data-mm-auth-form>
+     <input type="hidden" name="__RequestVerificationToken" value="fixture-only"/>
+     <div asp-validation-summary="All" class="mm-error" role="alert"></div>
+     <div class="mm-form-field"><label for="mm-login-username">Username or email <span class="mm-required" aria-hidden="true">*</span></label>
+      <div class="mm-input-shell"><input id="mm-login-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="80" placeholder="Enter your username or email" required/></div></div>
+     <div class="mm-form-field"><label for="mm-login-password">Password <span class="mm-required" aria-hidden="true">*</span></label>
+      <div class="mm-input-shell mm-password-shell"><input id="mm-login-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required/><button type="button" class="mm-password-toggle" data-mm-password-toggle aria-controls="mm-login-password" aria-pressed="false" aria-label="Show password">Show</button></div></div>
+     <button class="mm-auth-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+    </form>
+    <div class="mm-auth-admin-tip"><span aria-hidden="true">↗</span><p>Company website administrator? <a href="/AdminAccess">Use the corporate admin login</a> to manage the Manpower portal.</p></div>
+    <div class="mm-auth-bottom"><span>Secure workforce access</span><a href="/">Visit Cytech Engineering <span aria-hidden="true">↗</span></a></div>
+   </div>
+  </section>
+ </main>
+ <script src="/js/manpower-auth.js" defer></script>
+</body>
+</html>

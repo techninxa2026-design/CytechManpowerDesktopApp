@@ -1,39 +1,37 @@
-# Cytech Manpower Desktop
+# Cytech Manpower Desktop 1.1.0
 
-Native Windows desktop client for Cytech Engineering Manpower. Uses .NET 10 / WPF and the existing HTTPS Manpower API at `https://cytechbd.com/api/v1/manpower/`. Web, Android and desktop share the server's SQL state. The desktop never connects directly to SQL and never embeds credentials.
+**Same actual Cytech Manpower web interface, packaged as a Windows .NET application.**
 
-## Launch
+The prior independently implemented desktop prototype has been retired from the active build. It reproduced only part of the portal and its theme differed. This release uses .NET 10 WPF with Microsoft Edge WebView2 to render the canonical `https://cytechbd.com/manpower` directly, without injecting UI, changing CSS, or reproducing backend logic. The actual portal owns login, corporate admin, group/team roles, forms, Work Events, OCR, alerts, payroll, reports, inventory, suppliers, deletions and all future web features.
 
-Download the verified Windows x64 ZIP from [Releases](https://github.com/techninxa2026-design/CytechManpowerDesktopApp/releases), extract the entire folder, and run `CytechManpower.exe`. The package is self-contained; a separately installed .NET runtime is not required. The executable is unsigned until a code-signing certificate is configured. Verify the corresponding SHA-256 file; Windows may show its unknown-publisher warning.
+## Install (Windows 10/11 x64)
 
-Sign in with an existing **Manpower** worker or Manpower Admin username and password, not the separate corporate website administrator login. The app requires network access. Admin privileges are still granted on the corporate website. Registration requests a role and does not grant group permissions.
+1. Download the latest `CytechManpower-Setup-win-x64.exe` from [Releases](https://github.com/techninxa2026-design/CytechManpowerDesktopApp/releases), verify SHA-256, and run it. Or extract the portable ZIP and launch `CytechManpower.exe`.
+2. The desktop app opens the original Manpower portal in its own maximized window, with the actual logo and no browser address bar. The installer is per-user. The setup and app are not code-signed; verify the published checksum.
+3. If the Microsoft WebView2 Runtime is absent, the app offers to launch the bundled Microsoft-signed online installer. Internet is required.
+4. Sign in exactly as you do on the web. Corporate site administrator sign-in is also supported through the portal link. Nothing is duplicated into a local database.
 
-## Developer commands (Windows PowerShell, .NET 10 SDK)
+## Desktop integration
+
+- Original navy/orange and DM Sans/Manrope web design, exact live stylesheet chain and logo, including all role-specific layouts.
+- The application/taskbar icon is derived from the original web logo.
+- Ordinary website navigation and forms, file selection/upload, protected media and downloads use the same web session.
+- Reports and attachments that open a new window remain inside the desktop application with the shared profile.
+- Web print commands and Ctrl+P use the WebView2 print UI; Windows PDF and physical printers are supported.
+- F5/Ctrl+R reloads; Ctrl+Shift+H returns to Manpower. Native fallback screens use the web palette and actual logo.
+- External user-initiated HTTP(S) links open in the default system browser. Non-HTTPS or non-Cytech top-level destinations are blocked inside the app. TLS validation is not bypassed. No host-object or web-message bridge; password autofill is disabled.
+- The WebView2 profile is stored under the signed-in Windows user's local app data. Sign out normally on shared computers.
+
+## Build and validation
 
 ```powershell
-git clone https://github.com/techninxa2026-design/CytechManpowerDesktopApp.git
-cd CytechManpowerDesktopApp
 dotnet build src/Cytech.Manpower.Desktop/Cytech.Manpower.Desktop.csproj -c Release
 dotnet run --project tests/Cytech.Manpower.ContractTests/Cytech.Manpower.ContractTests.csproj -c Release
-dotnet run --project src/Cytech.Manpower.Desktop/Cytech.Manpower.Desktop.csproj
 dotnet publish src/Cytech.Manpower.Desktop/Cytech.Manpower.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/CytechManpower
 ```
 
-## Scope
+CI verifies the original logo hash, the navigation policy, compilation, actual WebView2 rendering of the original login/register markup and stylesheet snapshots, password visibility, protected-origin popup, PDF creation, file download and rejection of unexpected navigation. It compiles the installer, installs it on the runner and repeats the deterministic desktop smoke. A separate read-only check attempts the deployed login/register without submitting data; its actual result is included in release validation.txt. The application's fixture mode is isolated from the network and is only for CI. The production mode never uses these snapshots.
 
-- Role-aware overview, profile, registration, login and logout.
-- Group and team directory, team links and legacy scoped assignments, chat polling, team notices, Work Events and secure document transfer, issue tracking, team roster.
-- Server OCR scan + five-digit confirmation, attendance publication, history, permit download, engineer approvals, daily report printing and CSV exports.
-- Public work notices, worker availability, two-stage member appeals, permanent-worker approval requests.
-- Shared notification inbox, read receipts, announcement sending, sent metrics, group/team/work-event navigation and foreground polling.
-- User management, safe password reset, team membership and permanent ownership, hourly rates, OT policy, monthly server-calculated payroll and reports.
-- Stock overview, item register and suppliers, protected media, stock receipts/issues/corrections/reconciliation, archive/restore and supplier movement history.
-- Explicit confirmed destructive actions; backend authorization and transactions remain authoritative.
+Web source baseline: `techninxa2026-design/techninxa_web@8b52f93adf83ce093cf47015751e4661befde8c9`. Logo blob `535cbb19d0dcbcfa9db367d89bc83833e63d0e37`. Actual deployed screens are loaded at runtime, so later web changes appear automatically. The existing backend CI covers web role workflows; no production credentials or destructive acceptance tests are run by desktop CI. The portal must be reachable for all functionality, and authenticated live acceptance remains to be verified by a real authorized user.
 
-## Known API boundaries
-
-The backend revision inspected was `8b52f93adf83ce093cf47015751e4661befde8c9` of `techninxa2026-design/techninxa_web`. The desktop is an API client, not a replacement server. Corporate admin grants and corporate website administration remain web-only. The bootstrap endpoint caps history; payroll is fetched from its dedicated endpoint. Desktop offers print via the installed Windows print/PDF driver and CSV, not server-generated signed payslips. The foreground notification polling shares the existing durable inbox; native OS push is not enabled (Firebase registration is Android-specific). No offline writes or automatic retries of non-idempotent operations. Stock retries with identical input preserve their request ID within the current sign-in session; after restarting, check the server ledger before resubmitting. No production account or live workforce data is used in CI.
-
-## Validation
-
-The Windows CI builds, runs fake-transport contract tests without touching the production backend, publishes win-x64, renders the native WPF screens for four roles using an isolated fixture, and packages a portable ZIP. A verified main push also publishes a GitHub release. Production acceptance requires authorized test accounts for each role, preferably in a staging environment; see [acceptance checklist](docs/acceptance.md).
+The app uses the Microsoft WebView2 Evergreen Runtime rather than a version-pinned browser, which receives security updates from Microsoft. See https://learn.microsoft.com/microsoft-edge/webview2/concepts/distribution.
