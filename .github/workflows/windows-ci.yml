@@ -22,12 +22,12 @@ jobs:
         run: dotnet run --project tests/Cytech.Manpower.ContractTests/Cytech.Manpower.ContractTests.csproj -c Release
       - name: Publish self-contained Windows x64 application
         run: dotnet publish src/Cytech.Manpower.Desktop/Cytech.Manpower.Desktop.csproj -c Release -r win-x64 --self-contained true -o artifacts/CytechManpower
-      - name: Start native window without production credentials
+      - name: Exercise native screens for four roles using an isolated fake API
         shell: pwsh
         run: |
           $p = Start-Process -FilePath (Resolve-Path artifacts/CytechManpower/CytechManpower.exe) -ArgumentList '--smoke-ui' -PassThru
-          if (!$p.WaitForExit(30000)) { $p.Kill(); throw 'Desktop window did not start and exit within 30 seconds' }
-          if ($p.ExitCode -ne 0) { throw "Desktop smoke exited $($p.ExitCode)" }
+          if (!$p.WaitForExit(60000)) { $p.Kill(); throw 'Desktop UI fixture did not complete within 60 seconds' }
+          if ($p.ExitCode -ne 0) { if (Test-Path desktop-smoke-error.txt) { Get-Content desktop-smoke-error.txt }; throw "Desktop smoke exited $($p.ExitCode)" }
       - name: Prepare portable release
         shell: pwsh
         run: |

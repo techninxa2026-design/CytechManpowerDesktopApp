@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -11,7 +12,7 @@ namespace Cytech.Manpower.Desktop;
 
 public sealed partial class MainWindow : Window
 {
-    private readonly ApiClient api = new();
+    private readonly ApiClient api;
     private readonly Workspace state = new();
     private readonly DispatcherTimer timer = new() { Interval = TimeSpan.FromSeconds(25) };
     private StackPanel body = new();
@@ -24,9 +25,10 @@ public sealed partial class MainWindow : Window
     private Func<Task>? pollPage;
     private string signature = "";
     private readonly string[] roles = ["member", "supervisor", "engineer"];
-    public MainWindow()
+    public MainWindow(ApiClient? client = null)
     {
-        Title = "Cytech Manpower"; Width = 1400; Height = 900; MinWidth = 940; MinHeight = 620;
+        api = client ?? new ApiClient();
+        Title = "Cytech Manpower"; Width = Math.Min(1400, SystemParameters.WorkArea.Width); Height = Math.Min(900, SystemParameters.WorkArea.Height); MinWidth = 940; MinHeight = 620;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Background = Ui.Paper; FontFamily = new FontFamily("Segoe UI"); FontSize = 14;
         timer.Tick += async (_, _) => await PollAsync();
@@ -37,7 +39,7 @@ public sealed partial class MainWindow : Window
         Ui.Button(label, () => Run(action), primary, danger);
     private async void Run(Func<Task> action)
     {
-        if (busy || polling) return;
+        if (busy || polling) { status.Text = "Sync in progress. Please try again in a moment."; return; }
         busy = true; status.Text = "Working…"; Cursor = System.Windows.Input.Cursors.Wait;
         try { await action(); status.Text = "Ready • connected to Cytech"; }
         catch (ApiException ex)
@@ -118,6 +120,7 @@ public sealed partial class MainWindow : Window
     private void BuildShell()
     {
         shell = true;
+        alerts = Ui.Text("Notifications", 12, Ui.White, true);
         var frame = new Grid();
         frame.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(242) });
         frame.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });

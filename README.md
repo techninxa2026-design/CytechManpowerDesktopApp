@@ -36,4 +36,4 @@ The backend revision inspected was `8b52f93adf83ce093cf47015751e4661befde8c9` of
 
 ## Validation
 
-The Windows CI builds, runs fake-transport contract tests without touching the production backend, publishes win-x64, starts and shuts down the real WPF login window, and packages a portable ZIP. A verified main push also publishes a GitHub release. Production acceptance requires authorized test accounts for each role, preferably in a staging environment; see [acceptance checklist](docs/acceptance.md).
+The Windows CI builds, runs fake-transport contract tests without touching the production backend, publishes win-x64, renders the native WPF screens for four roles using an isolated fixture, and packages a portable ZIP. A verified main push also publishes a GitHub release. Production acceptance requires authorized test accounts for each role, preferably in a staging environment; see [acceptance checklist](docs/acceptance.md).
