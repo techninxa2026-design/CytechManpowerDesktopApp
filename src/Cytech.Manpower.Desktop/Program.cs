@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Windows;
 using Cytech.Manpower.Core;
 
@@ -5,9 +6,16 @@ namespace Cytech.Manpower.Desktop;
 
 public static class Program
 {
+    // Must match the installer's Start menu and desktop shortcut AppUserModelID.
+    internal const string AppUserModelId = "CytechEngineering.Manpower";
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
+
     [STAThread]
     public static int Main(string[] args)
     {
+        Marshal.ThrowExceptionForHR(SetCurrentProcessExplicitAppUserModelID(AppUserModelId));
         var application = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
         var smoke = args.Contains("--smoke-fixture") ? SmokeMode.Fixture : args.Contains("--smoke-live") ? SmokeMode.Live : SmokeMode.None;
         var window = new PortalWindow(smoke: smoke);

@@ -62,6 +62,17 @@ jobs:
           if ($setup.ExitCode -ne 0) { throw "Setup failed with $($setup.ExitCode)" }
           $installed = Join-Path $dir 'CytechManpower.exe'
           if (!(Test-Path $installed)) { throw 'Installed executable missing' }
+          $programs = [Environment]::GetFolderPath('Programs')
+          $shortcut = Join-Path $programs 'Cytech Manpower.lnk'
+          if (!(Test-Path $shortcut)) { throw 'Start menu shortcut missing' }
+          $link = (New-Object -ComObject WScript.Shell).CreateShortcut($shortcut)
+          if ($link.TargetPath -ne $installed) { throw 'Start menu shortcut target mismatch' }
+          $shell = New-Object -ComObject Shell.Application
+          $item = $shell.NameSpace($programs).ParseName('Cytech Manpower.lnk')
+          if ($item.ExtendedProperty('System.AppUserModel.ID') -ne 'CytechEngineering.Manpower') { throw 'Start menu shortcut AppUserModelID mismatch' }
+          $entry = Get-ItemProperty 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'Cytech Manpower' }
+          if (!$entry -or $entry.DisplayVersion -ne '1.1.1') { throw 'Windows installed-app registration missing' }
+          Write-Host 'Start menu shortcut, taskbar identity and installed-app registration verified' 
           Remove-Item desktop-smoke-error.txt,desktop-smoke-result.txt -ErrorAction SilentlyContinue
           $p = Start-Process $installed -ArgumentList '--smoke-fixture' -PassThru
           if (!$p.WaitForExit(120000)) { $p.Kill(); throw 'Installed desktop smoke timed out' }
@@ -127,7 +138,7 @@ jobs:
           COMMIT_SHA: ${{ github.sha }}
         run: |
           tag="desktop-${COMMIT_SHA:0:12}"
-          printf 'Cytech Manpower v1.1.0 — .NET Windows application hosting the original Cytech web portal.\n\n- Windows x64 setup or portable ZIP\n- Actual web design, branding, role permissions, forms, and server data\n- Signed Microsoft WebView2 Runtime bootstrapper bundled\n- Application installer itself is unsigned\n\n' > notes.txt
+          printf 'Cytech Manpower v1.1.1 — .NET Windows application hosting the original Cytech web portal.\n\n- Windows x64 setup or portable ZIP\n- Actual web design, branding, role permissions, forms, and server data\n- Signed Microsoft WebView2 Runtime bootstrapper bundled\n- Application installer itself is unsigned\n\n' > notes.txt
           cat release/validation.txt >> notes.txt
-          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$COMMIT_SHA" --title "Cytech Manpower Desktop 1.1.0 — Unsigned preview" --prerelease --notes-file notes.txt
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --target "$COMMIT_SHA" --title "Cytech Manpower Desktop 1.1.1 — Unsigned preview" --prerelease --notes-file notes.txt
           gh release upload "$tag" release/* --clobber

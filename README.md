@@ -1,4 +1,4 @@
-# Cytech Manpower Desktop 1.1.0
+# Cytech Manpower Desktop 1.1.1
 
 **Same actual Cytech Manpower web interface, packaged as a Windows .NET application.**
 
@@ -8,8 +8,9 @@ The prior independently implemented desktop prototype has been retired from the 
 
 1. Download a verified signed production `CytechManpower-Setup-win-x64.exe` when available; unsigned previews are explicitly labeled in [Releases](https://github.com/techninxa2026-design/CytechManpowerDesktopApp/releases), verify SHA-256, and run it. Or extract the portable ZIP and launch `CytechManpower.exe`.
 2. The desktop app opens the original Manpower portal in its own maximized window, with the actual logo and no browser address bar. The installer is per-user. Unsigned preview setup and app are not code-signed; verify the published checksum. Trusted production signing is documented in [production-signing.md](docs/production-signing.md).
-3. If the Microsoft WebView2 Runtime is absent, the app offers to launch the bundled Microsoft-signed online installer. Internet is required.
-4. Sign in exactly as you do on the web. Corporate site administrator sign-in is also supported through the portal link. Nothing is duplicated into a local database.
+3. Find Cytech Manpower in the Windows Start menu or Search; right-click its shortcut or running taskbar icon and choose Pin to taskbar. The installed app appears in Windows Settings > Apps.
+4. If the Microsoft WebView2 Runtime is absent, the app offers to launch the bundled Microsoft-signed online installer. Internet is required.
+5. Sign in exactly as you do on the web. Corporate site administrator sign-in is also supported through the portal link. Nothing is duplicated into a local database.
 
 ## Desktop integration
 
