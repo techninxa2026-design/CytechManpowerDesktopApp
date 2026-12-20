@@ -8,7 +8,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>CytechManpower</AssemblyName>
     <RootNamespace>Cytech.Manpower.Desktop</RootNamespace>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Company>Cytech Engineering</Company>
     <Product>Cytech Manpower</Product>
     <StartupObject>Cytech.Manpower.Desktop.Program</StartupObject>
